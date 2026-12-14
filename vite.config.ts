@@ -6,6 +6,9 @@
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
+const nitroPreset =
+  process.env.NITRO_PRESET || (process.env.VERCEL ? "vercel" : "node-server");
+
 export default defineConfig({
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
@@ -13,8 +16,8 @@ export default defineConfig({
     server: { entry: "server" },
   },
   nitro: {
-    preset: "vercel",
-    // Externalize CJS packages so Vercel can handle them natively.
+    preset: nitroPreset,
+    // Externalize CJS packages so Node/Vercel can handle them natively.
     // Without this, Nitro bundles mongoose into ESM and its internal
     // require() calls crash with "require is not defined" at runtime.
     externals: {
