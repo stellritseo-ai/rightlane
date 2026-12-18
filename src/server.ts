@@ -3,8 +3,28 @@
 // crashes module initialization before the catch can handle it. We patch globalThis.require
 // with Node's createRequire so these CJS-style internal calls work safely on Vercel.
 import { createRequire } from "module";
+import { Readable } from "node:stream";
 if (typeof globalThis.require === "undefined") {
   (globalThis as any).require = createRequire(import.meta.url);
+}
+
+// On LiteSpeed/lsnode (e.g., Hostinger), fd 0 is managed by the parent daemon;
+// Node's lazy process.stdin getter calls `new net.Socket({ fd: 0 })` and throws `open EEXIST`,
+// which breaks ESM `import "process"` (BuiltinModule.syncExports) used by mongodb/server chunks.
+try {
+  void process.stdin;
+} catch {
+  const noopStdin = new Readable({
+    read() {
+      this.push(null);
+    },
+  });
+  Object.defineProperty(process, "stdin", {
+    value: noopStdin,
+    writable: true,
+    enumerable: true,
+    configurable: true,
+  });
 }
 
 import "./lib/error-capture";
